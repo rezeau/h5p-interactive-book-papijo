@@ -1,5 +1,8 @@
 # InteractiveBookPapiJo 1.17.0 candidate revalidation
 
+Historical report: retained unchanged results for 1.17.0. The current 1.18.0 Phase 3C
+candidate uses Column 1.22.0; this report does not establish its recursive upgrade acceptance.
+
 Audit date: 2026-10-10. Result: ready for review. No further production correction required.
 
 ## Preflight and production delta

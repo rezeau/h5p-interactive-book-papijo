@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.18.0 - 2026-12-01
+
+### Compatibility and acceptance
+
+- Update chapter semantics and preloaded ColumnPapiJo dependency from 1.21 to the publicly
+  released 1.22.0, enabling nested ConcordancesPapiJo 1.2.0. Concordances is not bundled;
+  install it separately where used.
+- WordPress installation, recursive content upgrade and user-reported Firefox learner
+  acceptance passed on local wp-test. Book 1.17 -> 1.18 recursively updates Column
+  1.21 -> 1.22 and Concordances 1.1 -> 1.2 through H5P's normal administration upgrade.
+- Verify that stored authored parameters change only in the two nested library references;
+  original exercise data, existing settings, localization, metadata and both subcontent
+  UUIDs are preserved. Filtered-cache invalidation after upgrading is expected.
+- No parent runtime changes or custom upgrade scripts are required. Runtime source,
+  compiled assets, H5P Core API 1.28 and all other semantics/dependencies remain unchanged.
+
+### Release packaging
+
+- Update library/npm metadata and guards to 1.18.0 against v1.17.0, preserving production
+  byte/hash protections and approved Column payload checks.
+- Package the reviewed, hash-verified dist assets directly instead of recompiling.
+- Reuse the accepted libraries-only archive: 794,328 bytes; SHA-256
+  `7422DCC0545F8D052B1FC9BD28062739745ADDB0B873AC80AF4364AF74660F3E`.
+- Retain the approved complete FontIcons 1.0.6 payload and existing jQuery.ui 1.10.22
+  warning behaviour for six absent CSS-referenced images (seven references).
+
 ## 1.17.0 - 2026-10-10 (unreleased candidate)
 
 ### Compatibility

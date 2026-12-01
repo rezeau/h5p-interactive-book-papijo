@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const baseline = 'v1.16.0';
+const baseline = 'v1.17.0';
 const root = path.resolve(__dirname, '..');
 const protectedPaths = [
   '.h5pignore',
@@ -97,21 +97,21 @@ const baselineLibrary = JSON.parse(execFileSync(
   { cwd: root, encoding: 'utf8' }
 ));
 const expectedLibrary = structuredClone(baselineLibrary);
-if (expectedLibrary.majorVersion !== 1 || expectedLibrary.minorVersion !== 16 ||
+if (expectedLibrary.majorVersion !== 1 || expectedLibrary.minorVersion !== 17 ||
     expectedLibrary.patchVersion !== 0) {
-  throw new Error('The published baseline is not H5P.InteractiveBookPapiJo 1.16.0.');
+  throw new Error('The published baseline is not H5P.InteractiveBookPapiJo 1.17.0.');
 }
-expectedLibrary.minorVersion = 17;
+expectedLibrary.minorVersion = 18;
 const expectedColumn = expectedLibrary.preloadedDependencies.find(
   (dependency) => dependency.machineName === 'H5P.ColumnPapiJo'
 );
-if (!expectedColumn || expectedColumn.majorVersion !== 1 || expectedColumn.minorVersion !== 20) {
-  throw new Error('The published v1.16.0 baseline does not require H5P.ColumnPapiJo 1.20.');
+if (!expectedColumn || expectedColumn.majorVersion !== 1 || expectedColumn.minorVersion !== 21) {
+  throw new Error('The published v1.17.0 baseline does not require H5P.ColumnPapiJo 1.21.');
 }
-expectedColumn.minorVersion = 21;
+expectedColumn.minorVersion = 22;
 const library = JSON.parse(fs.readFileSync(path.join(root, 'library.json'), 'utf8'));
 if (JSON.stringify(library) !== JSON.stringify(expectedLibrary)) {
-  throw new Error('library.json differs beyond the approved 1.16 to 1.17 and ColumnPapiJo 1.20 to 1.21 changes.');
+  throw new Error('library.json differs beyond the approved 1.17 to 1.18 and ColumnPapiJo 1.21 to 1.22 changes.');
 }
 
 const baselineSemantics = JSON.parse(execFileSync(
@@ -124,13 +124,13 @@ const chapterLibrary = expectedSemantics
   .find((field) => field.name === 'chapters')
   ?.field.fields.find((field) => field.name === 'chapter');
 if (!chapterLibrary || JSON.stringify(chapterLibrary.options) !==
-    JSON.stringify(['H5P.ColumnPapiJo 1.20'])) {
-  throw new Error('The published v1.16.0 baseline does not author chapters with ColumnPapiJo 1.20.');
+    JSON.stringify(['H5P.ColumnPapiJo 1.21'])) {
+  throw new Error('The published v1.17.0 baseline does not author chapters with ColumnPapiJo 1.21.');
 }
-chapterLibrary.options = ['H5P.ColumnPapiJo 1.21'];
+chapterLibrary.options = ['H5P.ColumnPapiJo 1.22'];
 const semantics = JSON.parse(fs.readFileSync(path.join(root, 'semantics.json'), 'utf8'));
 if (JSON.stringify(semantics) !== JSON.stringify(expectedSemantics)) {
-  throw new Error('semantics.json differs beyond the approved ColumnPapiJo 1.20 to 1.21 change.');
+  throw new Error('semantics.json differs beyond the approved ColumnPapiJo 1.21 to 1.22 change.');
 }
 
 const iconHash = crypto.createHash('sha256')

@@ -1,5 +1,15 @@
 # Interactive Book PapiJo characterization tests
 
+Phase 3C candidate: InteractiveBookPapiJo **1.18.0** / ColumnPapiJo **1.22.0**.
+Run only `npm run verify:release`, `npm run verify:production` and `git diff --check` for this
+phase. The release guard uses `H5P_COLUMN_PAPIJO_122_PATH` (default: sibling Column repository)
+and pins the approved Phase 3B working-tree payload. Packaging expects Column 1.22.
+Recursive upgrade acceptance is deferred. The retained 1.21 integration suite and its helper
+assertions target the historical 1.17/1.21 chain and have not been migrated or run in Phase 3C;
+the aggregate `npm run verify` is not a claimed 1.18 acceptance result.
+
+The historical descriptions below apply to 1.17, not the current candidate.
+
 These tests cover the observable contracts and page-lifecycle regressions of
 `H5P.InteractiveBookPapiJo` 1.17.0.
 
@@ -16,7 +26,7 @@ with the lightweight Node harness: rendered layout, focus, fullscreen, clipping,
 iframe/core propagation, timing-sensitive resize behavior, passive autosave, and Reset Session
 across partially initialized pages.
 
-Use `tests/browser/interactivebook-1.17-column-1.21.md` for the current compatibility candidate.
+Use `tests/browser/interactivebook-1.17-column-1.21.md` for the historical 1.17 compatibility candidate.
 The other versioned browser documents are retained as historical verification records.
 
 `column-1.21-compatibility.test.cjs` requires the actual final candidates: clean Column 1.21.0 at

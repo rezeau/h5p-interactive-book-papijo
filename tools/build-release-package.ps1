@@ -32,7 +32,6 @@ $mainFolderName = "$($mainManifest.machineName)-$($mainManifest.majorVersion).$(
 $outputPath = Join-Path $OutputDirectory "$($mainManifest.machineName)-$version.h5p"
 $zipPath = [System.IO.Path]::ChangeExtension($outputPath, '.zip')
 $workspace = Join-Path ([System.IO.Path]::GetTempPath()) "interactive-book-papijo-release-$([guid]::NewGuid().ToString('N'))"
-$buildRoot = Join-Path $workspace 'build'
 $mainSource = Join-Path $workspace 'main-source'
 $stage = Join-Path $workspace 'package'
 $extract = Join-Path $workspace 'extract'
@@ -184,24 +183,13 @@ function Test-ForbiddenPath {
 }
 
 try {
-  foreach ($directory in @($workspace, $buildRoot, $mainSource, $stage, $extract)) {
+  foreach ($directory in @($workspace, $mainSource, $stage, $extract)) {
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
   }
 
-  $previousNodeEnv = $env:NODE_ENV
-  $previousPackageName = $env:npm_package_name
-  try {
-    $env:NODE_ENV = 'production'
-    $env:npm_package_name = $packageMetadata.name
-    & node (Join-Path $root 'node_modules/webpack/bin/webpack.js') --config (Join-Path $root 'webpack.config.js') --output-path $buildRoot
-    if ($LASTEXITCODE -ne 0) {
-      throw "Production webpack build failed with exit code $LASTEXITCODE."
-    }
-  }
-  finally {
-    $env:NODE_ENV = $previousNodeEnv
-    $env:npm_package_name = $previousPackageName
-  }
+  # The production preflight verifies these reviewed compiled assets by SHA-256.
+  # Package those exact bytes instead of recompiling a metadata-only release.
+  Copy-Item -LiteralPath (Join-Path $root 'dist') -Destination (Join-Path $mainSource 'dist') -Recurse
 
   foreach ($relativePath in @('library.json', 'semantics.json', 'icon.svg')) {
     Copy-AllowlistedFile -SourceRoot $root -RelativePath $relativePath -DestinationRoot $mainSource
@@ -209,7 +197,6 @@ try {
   if (Test-Path -LiteralPath (Join-Path $root 'language') -PathType Container) {
     Copy-Item -LiteralPath (Join-Path $root 'language') -Destination $mainSource -Recurse
   }
-  Copy-Item -LiteralPath $buildRoot -Destination (Join-Path $mainSource 'dist') -Recurse
 
   $queue = [System.Collections.Generic.Queue[object]]::new()
   $queue.Enqueue([PSCustomObject]@{ Key = $mainFolderName; Source = $mainSource })

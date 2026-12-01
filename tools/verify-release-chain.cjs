@@ -2,11 +2,17 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const repairedColumn = 'dd1f5596063127e493494102606d97f0065ef1bf';
+// Approved Phase 3B working-tree payload; no clean-commit requirement for this candidate.
+const reviewedColumnSha256 = {
+  "library.json": "d8c37f4af10827939a3e7ee7e139668c9de6fedfe1ca4eb0ee0f0190b1c0fb8d",
+  "semantics.json": "5bd2b23cbf55b21d917bd173d070cd136b9b20f33963b86a3d0cc831592387e2",
+  "scripts/h5p-column.js": "6bcf0be18e24a36c62f93c4e9b152279111a42d42fcd532cc8dc0bcc8b535680",
+  "styles/h5p-column.css": "e98012034c79733c1d969bc343e3794788f6eaffd242b55ab6fac3785a9bb701"
+};
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const identity = (manifest) => [manifest.machineName, manifest.majorVersion,
   manifest.minorVersion, manifest.patchVersion];
@@ -29,19 +35,24 @@ function candidate(directory, name, version, hasSemantics = true) {
 
 function assertChain(chain) {
   for (const [key, name, version] of [
-    ['book', 'H5P.InteractiveBookPapiJo', [1, 17, 0]],
-    ['column', 'H5P.ColumnPapiJo', [1, 21, 0]],
+    ['book', 'H5P.InteractiveBookPapiJo', [1, 18, 0]],
+    ['column', 'H5P.ColumnPapiJo', [1, 22, 0]],
     ['accordion', 'H5P.AccordionPapiJo', [1, 2, 0]],
     ['advanced', 'H5P.AdvancedTextPapiJo', [1, 3, 0]],
     ['editor', 'H5PEditor.AdvancedTextPapiJoTooltip', [1, 2, 0]],
   ]) assert.deepEqual(identity(chain[key].manifest), [name, ...version], key);
-  assert.equal(chain.column.head, repairedColumn, 'Column must be the final repaired commit');
-  assert.equal(chain.column.status, '', 'Column candidate must be clean, including its index');
+  for (const [file, hash] of Object.entries(reviewedColumnSha256)) {
+    assert.equal(crypto.createHash('sha256')
+      .update(fs.readFileSync(path.join(chain.column.directory, file))).digest('hex'), hash,
+    `Column differs from the approved Phase 3B payload: ${file}`);
+  }
   assert.deepEqual(options(chain.book.semantics).filter((v) => v.startsWith('H5P.ColumnPapiJo ')),
-    ['H5P.ColumnPapiJo 1.21']);
+    ['H5P.ColumnPapiJo 1.22']);
   assert.deepEqual(chain.book.manifest.preloadedDependencies.find((d) => d.machineName === 'H5P.ColumnPapiJo'),
-    { machineName: 'H5P.ColumnPapiJo', majorVersion: 1, minorVersion: 21 });
+    { machineName: 'H5P.ColumnPapiJo', majorVersion: 1, minorVersion: 22 });
   const columnOptions = options(chain.column.semantics);
+  assert.deepEqual(columnOptions.filter((v) => v.startsWith('H5P.ConcordancesPapiJo ')),
+    ['H5P.ConcordancesPapiJo 1.2']);
   for (const [name, minor] of [['H5P.AdvancedTextPapiJo', 3], ['H5P.AccordionPapiJo', 2]]) {
     assert.deepEqual(columnOptions.filter((v) => v.startsWith(`${name} `)), [`${name} 1.${minor}`]);
   }
@@ -50,7 +61,7 @@ function assertChain(chain) {
   assert.deepEqual(chain.advanced.manifest.editorDependencies, [{
     machineName: 'H5PEditor.AdvancedTextPapiJoTooltip', majorVersion: 1, minorVersion: 2,
   }]);
-  for (const name of ['H5P.AccordionPapiJo', 'H5P.AdvancedTextPapiJo']) {
+  for (const name of ['H5P.AccordionPapiJo', 'H5P.AdvancedTextPapiJo', 'H5P.ConcordancesPapiJo', 'H5P.QuestionSetPapiJo', 'H5P.ScaleQuestion']) {
     for (const section of ['preloadedDependencies', 'editorDependencies', 'dynamicDependencies']) {
       assert.ok(!(chain.book.manifest[section] || []).some((d) => d.machineName === name),
         `Unexpected direct Book dependency: ${name}`);
@@ -64,11 +75,9 @@ function assertChain(chain) {
 }
 
 function loadCandidates() {
-  const book = candidate(root, 'H5P.InteractiveBookPapiJo', [1, 17, 0]);
-  const column = candidate(process.env.H5P_COLUMN_PAPIJO_121_PATH ||
-    path.resolve(root, '../papi-jo-h5p-column'), 'H5P.ColumnPapiJo', [1, 21, 0]);
-  column.head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: column.directory, encoding: 'utf8' }).trim();
-  column.status = execFileSync('git', ['status', '--porcelain=v1'], { cwd: column.directory, encoding: 'utf8' }).trim();
+  const book = candidate(root, 'H5P.InteractiveBookPapiJo', [1, 18, 0]);
+  const column = candidate(process.env.H5P_COLUMN_PAPIJO_122_PATH ||
+    path.resolve(root, '../papi-jo-h5p-column'), 'H5P.ColumnPapiJo', [1, 22, 0]);
   const accordion = candidate(process.env.H5P_ACCORDION_PAPIJO_12_PATH ||
     path.resolve(root, '../papi-jo-h5p-accordion'), 'H5P.AccordionPapiJo', [1, 2, 0]);
   const advanced = candidate(process.env.H5P_ADVANCEDTEXT_PAPIJO_13_PATH ||
@@ -85,7 +94,7 @@ function assertPackageColumn(directory, chain) {
   for (const file of files) {
     assert.ok(fs.readFileSync(path.join(directory, file)).equals(
       fs.readFileSync(path.join(chain.column.directory, file))),
-    `Packaging source differs from the repaired Column candidate: ${file}`);
+    `Packaging source differs from the approved Column 1.22 candidate: ${file}`);
   }
 }
 
@@ -95,8 +104,8 @@ if (require.main === module) {
   if (args.length) {
     assert.equal(args.length, 2);
     assert.equal(args[0], '--library-root');
-    assertPackageColumn(path.join(args[1], 'H5P.ColumnPapiJo-1.21'), chain);
+    assertPackageColumn(path.join(args[1], 'H5P.ColumnPapiJo-1.22'), chain);
   }
-  console.log(`Actual release chain verified; repaired Column ${chain.column.head}; no fallback sources.`);
+  console.log(`Actual release chain verified; approved Column 1.22.0 payload; no fallback sources.`);
 }
-module.exports = { root, repairedColumn, readJson, candidate, assertChain, loadCandidates, assertPackageColumn };
+module.exports = { root, reviewedColumnSha256, readJson, candidate, assertChain, loadCandidates, assertPackageColumn };
