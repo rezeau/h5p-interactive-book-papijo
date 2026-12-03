@@ -2,7 +2,7 @@
 
 Interactive Book PapiJo is an H5P component that presents interactive content in pages and sections. It uses the `H5P.InteractiveBookPapiJo` machine name and `H5P.ColumnPapiJo` pages.
 
-Current release: **1.18.0** (prepared for release)
+Current release: [**1.18.0**](https://github.com/rezeau/h5p-interactive-book-papijo/releases/tag/v1.18.0)
 
 This metadata-only compatibility release updates chapter semantics and the preloaded dependency
 from ColumnPapiJo 1.21 to **1.22**. Column 1.22 permits ConcordancesPapiJo 1.2, which must be
@@ -63,14 +63,14 @@ Build an allowlist-based H5P release package with the required libraries from th
 pwsh -NoProfile -File tools/build-release-package.ps1 -LibraryRoot <isolated-library-root> -OutputDirectory <output-directory>
 ```
 
-The release package is a libraries-only archive intended for installation through the H5P library administration page.
+Install the published libraries-only archive through the H5P library administration page.
 Its preflight pins the approved Column 1.22.0 manifest, semantics and declared runtime assets
 by SHA-256. Column 1.22.0 is now publicly released. The selected packaging source
 `H5P.ColumnPapiJo-1.22` must match those bytes. The builder packages the already reviewed,
 hash-verified `dist` assets without recompiling. It follows manifest dependencies;
 **ConcordancesPapiJo 1.2.0 is not bundled and must be installed separately where used**.
 
-Reuse the accepted `H5P.InteractiveBookPapiJo-1.18.0.h5p` for public release without rebuilding:
+Download the published `H5P.InteractiveBookPapiJo-1.18.0.h5p` from the release page.
 **794,328 bytes**, SHA-256:
 
 ```text
@@ -83,5 +83,5 @@ VerticalTabs 1.3.16 and jQuery.ui 1.10.22. The complete FontIcons 1.0.6 library 
 packaging source; H5P retains an already installed newer patch such as wp-test's 1.0.11.
 The six missing jQuery.ui CSS-referenced icon images are an accepted existing limitation:
 the builder reports seven references (one repeated) and retains its existing warning behaviour.
-This does not block this accepted release. The command above documents future builds;
-use the existing verified archive for this release.
+The command above documents future builds.
+
