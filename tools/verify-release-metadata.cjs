@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const baseline = 'v1.17.0';
+const baseline = 'v1.18.0';
 const root = path.resolve(__dirname, '..');
 const library = JSON.parse(fs.readFileSync(path.join(root, 'library.json'), 'utf8'));
 const packageMetadata = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -22,7 +22,7 @@ const baselineSemantics = JSON.parse(execFileSync(
   ['show', `${baseline}:semantics.json`],
   { cwd: root, encoding: 'utf8' }
 ));
-const expectedVersion = '1.18.0';
+const expectedVersion = '1.19.0';
 
 if (version !== expectedVersion) {
   throw new Error(`Expected compatibility release ${expectedVersion}, found ${version}.`);
@@ -37,8 +37,20 @@ if (packageMetadata.private !== true) {
   throw new Error('The npm package must remain private because it is release tooling, not a published npm artifact.');
 }
 
+for (const [file, actual] of [['package.json', packageMetadata], ['package-lock.json', packageLock]]) {
+  const expected = JSON.parse(execFileSync('git', ['show', `${baseline}:${file}`],
+    { cwd: root, encoding: 'utf8' }));
+  expected.version = version;
+  if (file === 'package-lock.json') {
+    expected.packages[''].version = version;
+  }
+  if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+    throw new Error(`${file} differs beyond the approved root version changes; dependencies must remain pinned.`);
+  }
+}
+
 const expectedLibrary = structuredClone(baselineLibrary);
-expectedLibrary.minorVersion = 18;
+expectedLibrary.minorVersion = 19;
 expectedLibrary.patchVersion = 0;
 const expectedColumn = expectedLibrary.preloadedDependencies.find(
   (dependency) => dependency.machineName === 'H5P.ColumnPapiJo'
@@ -46,12 +58,12 @@ const expectedColumn = expectedLibrary.preloadedDependencies.find(
 if (!expectedColumn) {
   throw new Error('The reviewed baseline does not contain H5P.ColumnPapiJo.');
 }
-if (expectedColumn.majorVersion !== 1 || expectedColumn.minorVersion !== 21) {
-  throw new Error('The published v1.17.0 baseline does not require H5P.ColumnPapiJo 1.21.');
+if (expectedColumn.majorVersion !== 1 || expectedColumn.minorVersion !== 22) {
+  throw new Error('The published v1.18.0 baseline does not require H5P.ColumnPapiJo 1.22.');
 }
-expectedColumn.minorVersion = 22;
+expectedColumn.minorVersion = 23;
 if (JSON.stringify(library) !== JSON.stringify(expectedLibrary)) {
-  throw new Error('library.json differs beyond the reviewed 1.18.0 and ColumnPapiJo 1.22 changes.');
+  throw new Error('library.json differs beyond the reviewed 1.19.0 and ColumnPapiJo 1.23 changes.');
 }
 
 const directDependencies = ['preloadedDependencies', 'editorDependencies', 'dynamicDependencies']
@@ -67,20 +79,20 @@ const baselineChapterLibrary = expectedSemantics
   .find((field) => field.name === 'chapters')
   ?.field.fields.find((field) => field.name === 'chapter');
 if (!baselineChapterLibrary ||
-    JSON.stringify(baselineChapterLibrary.options) !== JSON.stringify(['H5P.ColumnPapiJo 1.21'])) {
-  throw new Error('The published v1.17.0 baseline does not author chapters with ColumnPapiJo 1.21.');
+    JSON.stringify(baselineChapterLibrary.options) !== JSON.stringify(['H5P.ColumnPapiJo 1.22'])) {
+  throw new Error('The published v1.18.0 baseline does not author chapters with ColumnPapiJo 1.22.');
 }
-baselineChapterLibrary.options = ['H5P.ColumnPapiJo 1.22'];
+baselineChapterLibrary.options = ['H5P.ColumnPapiJo 1.23'];
 if (JSON.stringify(semantics) !== JSON.stringify(expectedSemantics)) {
-  throw new Error('semantics.json differs beyond the reviewed ColumnPapiJo 1.21 to 1.22 change.');
+  throw new Error('semantics.json differs beyond the reviewed ColumnPapiJo 1.22 to 1.23 change.');
 }
-if (JSON.stringify(semantics).includes('H5P.ColumnPapiJo 1.21')) {
-  throw new Error('semantics.json still contains the old ColumnPapiJo 1.21 authoring declaration.');
+if (JSON.stringify(semantics).includes('H5P.ColumnPapiJo 1.22')) {
+  throw new Error('semantics.json still contains the old ColumnPapiJo 1.22 authoring declaration.');
 }
 
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
-if (!readme.includes(`Current release: **${version}**`)) {
+if (!readme.includes(`Development candidate: **${version}**`)) {
   throw new Error(`README.md does not identify release ${version}.`);
 }
 if (!changelog.includes(`## ${version} - `)) {

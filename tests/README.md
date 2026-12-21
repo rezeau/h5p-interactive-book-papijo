@@ -1,12 +1,45 @@
 # Interactive Book PapiJo characterization tests
 
-Phase 3C candidate: InteractiveBookPapiJo **1.18.0** / ColumnPapiJo **1.22.0**.
-Run only `npm run verify:release`, `npm run verify:production` and `git diff --check` for this
-phase. The release guard uses `H5P_COLUMN_PAPIJO_122_PATH` (default: sibling Column repository)
-and pins the approved Phase 3B working-tree payload. Packaging expects Column 1.22.
-Recursive upgrade acceptance is deferred. The retained 1.21 integration suite and its helper
-assertions target the historical 1.17/1.21 chain and have not been migrated or run in Phase 3C;
-the aggregate `npm run verify` is not a claimed 1.18 acceptance result.
+Phase 5C candidate: InteractiveBookPapiJo **1.19.0** / ColumnPapiJo **1.23.0**.
+
+Essential current checks (one focused regression run):
+
+```powershell
+node --test tests/runtime/pagecontent-runtime.test.cjs tests/runtime/app-runtime.test.cjs tests/runtime/contracts.test.cjs tests/runtime/reset-session-lifecycle.test.cjs
+npm run verify:release
+npm run verify:production
+git diff --check
+```
+
+Phase 5C result: **37 passed, 0 failed, 0 skipped**; focused source lint and production
+build passed. All 233 installed dependency versions matched `package-lock.json`.
+Only the JavaScript bundle changed; CSS, fonts and the license asset remain byte-identical.
+
+New coverage executes the actual sibling Column, Row and RowColumn sources with stub
+activities, existing H5P services and lightweight DOM primitives. It checks activities
+before/after a two-column Row, skipped entries, compound internals, section IDs, sidebar
+and summary targets, task counts, single score aggregation, nested restoration and Restart.
+It also checks missing saved chapters/sections, inconsistent UUIDs, duplicate identifiers,
+missing roots and restoration of temporary attachment hooks on failure.
+
+The release guard uses `H5P_COLUMN_PAPIJO_123_PATH` (default: sibling Column repository),
+requires clean commit `63a98959a532178ee0b769edf8231abb3e449afc`, and pins its manifest,
+semantics, presave, icon and declared assets. The production guard permits only the
+pinned `pagecontent.js` change against v1.18.0 and pins the complete compiled asset set.
+
+The historical 1.17/Column 1.21 upgrade matrix has not been migrated or rerun.
+The broad `npm test` / `npm run verify` commands include that matrix; they are not
+claimed as passing 1.19 checks. No packaging or deployment was performed in Phase 5C.
+
+Phase 6B acceptance record: the maintainer reports **10/10 CLI** and **12/12 WordPress**
+acceptance tests passed, including Appearance Manager compatibility. DragQuestionPapiJo
+and QuestionSetPapiJo runtime compatibility inside RowPapiJo is confirmed. These manual
+results are recorded without repeating tests. The Phase 5E library-only test package
+remains unchanged: 62,236 bytes; SHA-256
+`9F1F359F3D36043A9D75896F6CE4D8A0EB6DCB858341980AA7D7877187D885EE`.
+The two presave registration concerns remain separate unresolved maintenance items,
+not corrected by this runtime integration. See the [acceptance record and maintenance items](browser/interactivebook-1.19-row.md).
+Official release is pending.
 
 The historical descriptions below apply to 1.17, not the current candidate.
 

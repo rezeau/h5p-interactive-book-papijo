@@ -8,14 +8,14 @@ const test = require('node:test');
 const { repoRoot } = require('./helpers/harness.cjs');
 
 const read = (name) => fs.readFileSync(path.join(repoRoot, name), 'utf8');
-const releasedColumnVersion = '1.21';
+const releasedColumnVersion = '1.23';
 
-test('manifest identifies InteractiveBookPapiJo 1.17.0 with ColumnPapiJo 1.21', () => {
+test('manifest identifies InteractiveBookPapiJo 1.19.0 with ColumnPapiJo 1.23', () => {
   const library = JSON.parse(read('library.json'));
   assert.equal(library.machineName, 'H5P.InteractiveBookPapiJo');
   assert.deepEqual(
     [library.majorVersion, library.minorVersion, library.patchVersion],
-    [1, 17, 0],
+    [1, 19, 0],
   );
   assert.deepEqual(library.embedTypes, ['iframe']);
   assert.deepEqual(library.coreApi, { majorVersion: 1, minorVersion: 28 });
@@ -30,7 +30,7 @@ test('manifest identifies InteractiveBookPapiJo 1.17.0 with ColumnPapiJo 1.21', 
   assert.equal(dependencies.get('H5P.Components'), '1.0');
 });
 
-test('semantics requires one to fifty ColumnPapiJo 1.21 chapters', () => {
+test('semantics requires one to fifty ColumnPapiJo 1.23 chapters', () => {
   const semantics = JSON.parse(read('semantics.json'));
   const chapters = semantics.find((field) => field.name === 'chapters');
   assert.ok(chapters);
@@ -48,8 +48,8 @@ test('runtime source freezes the ColumnPapiJo and Components roles', () => {
 
   assert.match(pageContent, /H5P\.newRunnable\(config\.chapters\[i\]/);
   assert.match(pageContent, /H5P\.ColumnPapiJo\.isTask\(section\.instance\)/);
-  assert.match(pageContent, /machineName === 'H5P\.Row'/);
-  assert.match(pageContent, /machineName === 'H5P\.RowColumn'/);
+  assert.match(pageContent, /'H5P\.RowPapiJo'/);
+  assert.match(pageContent, /'H5P\.RowColumnPapiJo'/);
   assert.match(cover, /H5P\.Components\.CoverPage/);
   assert.match(statusBar, /H5P\.Components\.Button/);
   assert.match(summary, /H5P\.Components\.Button/);

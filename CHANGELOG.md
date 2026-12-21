@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.19.0 - Development candidate
+
+- Phase 5C: recognize custom Row/RowColumn identities, retain flattened activity order,
+  and capture activity-owned attachment roots instead of indexing all DOM descendants.
+- Reject ambiguous section targets and tolerate missing saved chapter/section entries.
+  Preserve centralized task classification, delegated scores, nested state and Restart.
+- Pin the accepted Column 1.23.0 commit and narrowly approved production source/assets.
+  Build with lockfile dependencies; the subsequent maintainer acceptance is recorded below.
+
+### Maintainer-reported acceptance (Phase 6B)
+
+- CLI: 10/10 tests passed. WordPress: 12/12 tests passed. Appearance Manager compatibility passed.
+- DragQuestionPapiJo and QuestionSetPapiJo runtime compatibility inside RowPapiJo confirmed.
+- Preserve the tested library-only package unchanged: 62,236 bytes; SHA-256
+  `9F1F359F3D36043A9D75896F6CE4D8A0EB6DCB858341980AA7D7877187D885EE`.
+- DragQuestionPapiJo and QuestionSetPapiJo presave registration concerns remain separate,
+  unresolved maintenance items; runtime acceptance does not claim their correction.
+- Official release remains pending. No tests, builds or packaging were repeated in Phase 6B.
+
+### Phase 5B transition record
+
+- Advance library and npm metadata to 1.19.0; reference ColumnPapiJo 1.23 in the
+  preloaded dependency and chapter semantics. Preserve Core API 1.28 and all other dependencies.
+- Preserve independent CLI Book 1.17.0 and 1.18.0 libraries from their release tags
+  with hash-verified released compiled assets; expose development through the 1.19 junction.
+- Phase 5B was a version transition only. Runtime source, compiled assets and release
+  verification tools were unchanged at that stage; custom Row integration and Book
+  acceptance were completed in the subsequent phases recorded above.
+
 ## 1.18.0 - 2026-12-01
 
 ### Compatibility and acceptance

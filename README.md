@@ -4,6 +4,38 @@ Interactive Book PapiJo is an H5P component that presents interactive content in
 
 Current release: [**1.18.0**](https://github.com/rezeau/h5p-interactive-book-papijo/releases/tag/v1.18.0)
 
+Development candidate: **1.19.0**, referencing **ColumnPapiJo 1.23**. Phase 5C adds
+custom Row section discovery and maps actual activity instances to their owning DOM
+containers during chapter attachment. Structural Row wrappers and internal containers
+of compound activities receive no Book section IDs. RowColumn parameters remain flattened.
+Temporary activity attach hooks preserve arguments, return values and receiver, and are
+restored even when attachment fails. Missing saved chapters/sections default to unfinished.
+
+Activities are matched to authored entries by UUID and machine name. Empty entries are
+skipped; legacy entries without an authored UUID use compact order and the instance UUID.
+Mismatched or ambiguous authored identities are omitted from Book sections. Missing roots,
+duplicate section UUIDs, conflicting DOM IDs or shared roots never borrow another target.
+These defensive omissions do not alter delegated activity scoring or nested activity state.
+The saved-state schema, centralized Column task classification and delegated score/reset
+contracts remain unchanged. Historical official Row content still requires separate migration review.
+
+The production build uses the installed lockfile versions. Release guards permit only
+one pinned production source change (`pagecontent.js`), pin all seven compiled assets,
+and require the clean accepted ColumnPapiJo 1.23.0 commit
+`63a98959a532178ee0b769edf8231abb3e449afc`. Core API remains 1.28.
+RowPapiJo 1.0 and RowColumnPapiJo 1.0 must be installed separately where used.
+
+Book 1.19.0 is the accepted development candidate; official release remains pending.
+The maintainer reports **10/10 CLI tests** and **12/12 WordPress tests** passed, including
+Appearance Manager compatibility. DragQuestionPapiJo and QuestionSetPapiJo runtime
+compatibility inside RowPapiJo is confirmed. These are maintainer-reported acceptance
+results, separate from the earlier focused Node checks; no tests were repeated in Phase 6B.
+See the [1.19 acceptance record](tests/browser/interactivebook-1.19-row.md), including two
+separate outstanding presave registration maintenance items. Runtime acceptance does not
+establish that those editor-side registration concerns have been corrected.
+
+The following compatibility and acceptance results describe the published **1.18.0** release.
+
 This metadata-only compatibility release updates chapter semantics and the preloaded dependency
 from ColumnPapiJo 1.21 to **1.22**. Column 1.22 permits ConcordancesPapiJo 1.2, which must be
 installed separately where used. AdvancedTextPapiJo 1.3, AccordionPapiJo 1.2, QuestionSetPapiJo
@@ -43,7 +75,9 @@ Build project:
 npm run build
 ```
 
-For this release, run the essential release and production checks:
+For the current 1.19.0 candidate, run the focused regression command documented in
+[tests/README.md](tests/README.md), followed by the release and production checks below.
+The broad historical upgrade matrix targets older versions and is not 1.19 acceptance.
 
 ```bash
 npm run verify:release
@@ -63,8 +97,12 @@ Build an allowlist-based H5P release package with the required libraries from th
 pwsh -NoProfile -File tools/build-release-package.ps1 -LibraryRoot <isolated-library-root> -OutputDirectory <output-directory>
 ```
 
+The accepted local library-only test package is `H5P.InteractiveBookPapiJo-1.19.0.h5p`: **62,236 bytes**, SHA-256 `9F1F359F3D36043A9D75896F6CE4D8A0EB6DCB858341980AA7D7877187D885EE`. It contains Book 1.19 only; Column 1.23 and other dependencies must be installed separately. The tested package is unchanged and has not been published.
+
+The following published archive details describe 1.18.0, not the 1.19.0 test package.
+
 Install the published libraries-only archive through the H5P library administration page.
-Its preflight pins the approved Column 1.22.0 manifest, semantics and declared runtime assets
+The tagged 1.18.0 preflight pins the approved Column 1.22.0 manifest, semantics and declared runtime assets
 by SHA-256. Column 1.22.0 is now publicly released. The selected packaging source
 `H5P.ColumnPapiJo-1.22` must match those bytes. The builder packages the already reviewed,
 hash-verified `dist` assets without recompiling. It follows manifest dependencies;

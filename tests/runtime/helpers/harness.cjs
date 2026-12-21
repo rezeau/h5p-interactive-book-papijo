@@ -296,6 +296,11 @@ class FakeJQuery {
     return this;
   }
 
+  html(value) {
+    this[0].innerHTML = value;
+    return this;
+  }
+
   width() {
     return this[0].offsetWidth;
   }

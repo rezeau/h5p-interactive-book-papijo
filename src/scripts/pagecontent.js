@@ -136,10 +136,64 @@ class PageContent extends H5P.EventDispatcher {
    * @param {HTMLElement} columnNode Column element.
    */
   injectSectionId(sections, columnNode) {
-    const columnContent = columnNode.getElementsByClassName('h5p-column-content');
+    const allSections = this.chapters.flatMap((chapter) => chapter.sections);
+    const containers = new Set();
+    sections.forEach((section) => {
+      const { content, instance, container } = section;
+      const uuid = content.subContentId;
+      const id = `h5p-interactive-book-section-${uuid}`;
+      let owner = container;
+      while (owner && owner !== columnNode) {
+        owner = owner.parentNode;
+      }
+      // Never guess a DOM target for malformed or ambiguous content.
+      if (!uuid || uuid !== instance.subContentId || !owner ||
+          !container.classList?.contains('h5p-column-content') || containers.has(container) ||
+          allSections.filter((candidate) => candidate.container === container).length !== 1 ||
+          allSections.filter((candidate) => candidate.content.subContentId === uuid).length !== 1 ||
+          (document.getElementById(id) && document.getElementById(id) !== container) ||
+          (container.id && container.id !== id)) {
+        return;
+      }
+      container.id = id;
+      containers.add(container);
+    });
+  }
 
-    for (let i = 0; i < sections.length; i++) {
-      columnContent[i].id = `h5p-interactive-book-section-${sections[i].instance.subContentId}`;
+  /**
+   * Capture only activity roots supplied by their owning Page/RowColumn.
+   * Hooks exist only during synchronous chapter attachment, including on failure.
+   */
+  attachChapter(chapter, columnNode) {
+    const originals = [];
+    try {
+      chapter.sections.forEach((section) => {
+        const { instance } = section;
+        if (typeof instance.attach !== 'function') {
+          return;
+        }
+        const attach = instance.attach;
+        const own = Object.prototype.hasOwnProperty.call(instance, 'attach');
+        originals.push({ instance, attach, own });
+        instance.attach = function (...args) {
+          const container = args[0]?.[0];
+          // Multiple distinct roots for one activity are ambiguous.
+          section.container = section.container === undefined || section.container === container
+            ? container : null;
+          return attach.apply(this, args);
+        };
+      });
+      chapter.instance.attach(H5P.jQuery(columnNode));
+    }
+    finally {
+      originals.forEach(({ instance, attach, own }) => {
+        if (own) {
+          instance.attach = attach;
+        }
+        else {
+          delete instance.attach;
+        }
+      });
     }
   }
 
@@ -179,11 +233,11 @@ class PageContent extends H5P.EventDispatcher {
       const columnNode = this.columnNodes[chapterIndex];
 
       // Attach
-      chapter.instance.attach(H5P.jQuery(columnNode));
+      this.attachChapter(chapter, columnNode);
       this.injectSectionId(chapter.sections, columnNode);
 
       if (this.behaviour.progressIndicators && !this.behaviour.progressAuto) {
-        columnNode.appendChild(this.createChapterReadCheckbox(!!this.previousState?.chapters?.[chapterIndex].completed));
+        columnNode.appendChild(this.createChapterReadCheckbox(!!this.previousState?.chapters?.[chapterIndex]?.completed));
       }
 
       chapter.isInitialized = true;
@@ -223,32 +277,51 @@ class PageContent extends H5P.EventDispatcher {
 
       const instanceContentData = {
         parent: self,
-        previousState: (previousState) ? previousState.chapters[i].state : {},
+        previousState: previousState?.chapters?.[i]?.state || {},
       };
       const newInstance = H5P.newRunnable(config.chapters[i], contentId, undefined, undefined, instanceContentData);
       this.parent.bubbleUp(newInstance, 'resize', this.parent);
 
       const sections = [];
 
+      const rowNames = ['H5P.Row', 'H5P.RowPapiJo'];
+      const columnNames = ['H5P.RowColumn', 'H5P.RowColumnPapiJo'];
+      const visited = new Set();
       const addSections = (parentInstance, contentList) => {
-        parentInstance.getInstances().forEach((instance, contentIndex) => {
-          if (instance.libraryInfo.machineName === 'H5P.Row') {
-            const { columns } = contentList[contentIndex].content.params;
-
-            // Repeat for nested column instances
-            instance.getInstances().forEach((columnInstance, columnIndex) => {
-              addSections(columnInstance, columns[columnIndex].content.params.content);
-            });
+        if (!Array.isArray(contentList) || typeof parentInstance?.getInstances !== 'function' || visited.has(parentInstance)) {
+          return;
+        }
+        visited.add(parentInstance);
+        const flat = columnNames.includes(parentInstance.libraryInfo?.machineName);
+        const contents = contentList.map((entry) => flat ? entry : entry?.content)
+          .filter((content) => typeof content?.library === 'string' && content.library.trim());
+        const instances = parentInstance.getInstances();
+        if (!Array.isArray(instances)) {
+          return;
+        }
+        instances.forEach((instance, index) => {
+          if (!instance) {
+            return;
+          }
+          // Match UUIDs first; compact indexes are only a legacy fallback for
+          // authored entries without UUIDs, after empty entries were removed.
+          const matches = contents.filter((content) => content.subContentId && content.subContentId === instance.subContentId);
+          const content = matches.length === 1 ? matches[0]
+            : (!matches.length && !contents[index]?.subContentId ? contents[index] : null);
+          const name = instance.libraryInfo?.machineName;
+          if (!content || content.library.split(' ')[0] !== name || visited.has(instance)) {
+            return;
+          }
+          if (rowNames.includes(name)) {
+            addSections(instance, content.params?.columns);
+          }
+          else if (columnNames.includes(name)) {
+            addSections(instance, content.params?.content);
           }
           else {
-            let { content } = contentList[contentIndex];
-
-            if (parentInstance.libraryInfo.machineName === 'H5P.RowColumn') {
-              content = contentList[contentIndex];
-            }
-
+            visited.add(instance);
             sections.push({
-              content,
+              content: content.subContentId ? content : { ...content, subContentId: instance.subContentId },
               instance,
               isTask: false,
             });
@@ -263,8 +336,8 @@ class PageContent extends H5P.EventDispatcher {
         instance: newInstance,
         resetPending: false,
         title: config.chapters[i].metadata.title,
-        completed: (previousState) ? previousState.chapters[i].completed : false,
-        tasksLeft: (previousState) ? previousState.chapters[i].tasksLeft : 0,
+        completed: previousState?.chapters?.[i]?.completed || false,
+        tasksLeft: previousState?.chapters?.[i]?.tasksLeft || 0,
         isSummary: false,
         sections,
       };
@@ -283,7 +356,7 @@ class PageContent extends H5P.EventDispatcher {
           chapter.tasksLeft++;
 
           if (this.behaviour.progressIndicators) {
-            section.taskDone = (previousState) ? previousState.chapters[i].sections[index].taskDone : false;
+            section.taskDone = !!previousState?.chapters?.[i]?.sections?.[index]?.taskDone;
             if (section.taskDone) {
               chapter.tasksLeft--;
             }
